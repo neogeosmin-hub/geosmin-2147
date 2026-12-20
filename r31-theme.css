@@ -1,0 +1,17 @@
+/* R31: brighter atmospheric blue, original illustrations and card artwork retained. */
+html{background:#566d86}
+body{background:transparent!important}
+body::before{background:linear-gradient(135deg,rgba(112,143,171,.79),rgba(67,88,116,.77)),url("evrenler/obsidyen.webp") center/cover no-repeat,#566d86}
+.codex-panel{background:radial-gradient(ellipse at 50% 0%,#536074 0%,#394d63 42%,#293d53 100%);border-color:#e2c58c;box-shadow:0 12px 44px rgba(22,34,51,.48)}
+.panel,.preview{background:linear-gradient(145deg,#465970,#2e4056)!important;border-color:#d3b77c}
+.codex-panel .codex-choice{background:linear-gradient(145deg,#455970,#344960)!important;color:#fff0cf!important;border-color:#d3b77c!important}
+.codex-panel .codex-choice:hover,.codex-panel .codex-choice[aria-pressed=true]{background:#65553d!important;color:#fff4dc!important;border-color:#ffe2a4!important}
+.codex-symbol,.codex-detail,.codex-archive,.codex-chronicle,.codex-life-body,.codex-letter,.codex-verdict,.codex-twins,.codex-twin,.realm-door,.gift9,.codex-meter,.codex-reading,.codex-echo,.codex-echo-line,.codex-earned-list,.codex-relic,.codex-story{background-color:#34485e!important;border-color:#c5ab75}
+.codex-panel input,.codex-panel select,.codex-panel textarea,.lang select{background:#263950!important;color:#fff1d3!important;border-color:#cdb37e!important}
+.codex-panel .codex-kicker,.codex-panel .codex-free{color:#ffe3a8!important;opacity:1!important}
+.codex-free{background:none!important;-webkit-text-fill-color:#ffe3a8!important;animation:none!important;text-shadow:none!important}
+.chapter-dialog,.r6-dialog,.tale-link{background-color:#34485e!important}
+#gift-book-link{background:#2b4057!important;color:#ffdfa0!important;border-color:#ffe3a8!important;text-decoration:underline;text-underline-offset:3px}
+#gift-book-link:hover,#gift-book-link:focus-visible{background:#435c75!important;color:#fff4d9!important}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ffe3a8;outline-offset:3px}
+#r31-country-privacy{color:#fff1d8;background:#263950;padding:.85rem 1rem;border-radius:10px;line-height:1.6;max-width:820px;margin:1rem auto}
