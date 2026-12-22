@@ -32,9 +32,9 @@
     win.addEventListener('pagehide',()=>{tick();flush();});
     win.addEventListener('pageshow',()=>{last=now();visible=doc.visibilityState==='visible';});
     const timer=win.setInterval(()=>{tick();flush();},15000);
-    function language(){const value=doc.getElementById('language')?.value;return langs.has(value)?value:'en';}
+    function language(){const value=doc.getElementById('language')?.value;return langs.has(value)?value:null;}
     const api={
-      start(value){if(value!=='short'&&value!=='full')return;mode=value;completed=false;gifted=false;worldSet=new Set();queueEvent('start',mode);queueEvent('language',language());flush();},
+      start(value){if(value!=='short'&&value!=='full')return;mode=value;completed=false;gifted=false;worldSet=new Set();queueEvent('start',mode);{const l=language();if(l)queueEvent('language',l);}flush();},
       complete(){if(!mode||completed)return;completed=true;queueEvent('complete',mode);flush();},
       reset(){mode=null;completed=false;gifted=false;worldSet=new Set();},
       world(id){if(!mode||!completed||!Number.isInteger(id)||!worlds[id]||worldSet.has(id))return;worldSet.add(id);queueEvent('world',worlds[id]);flush();},
