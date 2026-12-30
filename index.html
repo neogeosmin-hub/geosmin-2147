@@ -1296,7 +1296,7 @@ function placeLetter(parent,after){
  document.getElementById('life-letter')?.remove();
  if(!birthGiven||!sym||!sym.digitSum||!imprint)return;
  const lang=language.value==='tr'?'tr':'en',tr=lang==='tr',parts=letterFor(lang);
- const wrap=document.createElement('section');wrap.id='life-letter';wrap.lang=lang;
+ const wrap=document.createElement('section');wrap.id='life-letter';wrap.lang=lang;if(tr){wrap.setAttribute('translate','no');wrap.classList.add('notranslate')}
  const make=(p,tag,txt)=>{const el=document.createElement(tag);el.textContent=txt;p.append(el);return el};
  make(wrap,'small',tr?'GEOSMIN 2147   /   YEDİ YAŞAM':'GEOSMIN 2147   /   SEVEN LIVES');
  make(wrap,'h3',tr?'Replika’dan sana bir mektup':'A letter from Replica');
