@@ -468,6 +468,16 @@ function baseLink(){return PUBLISHED_BASE;}
 function showLink(){const box=$("captionBox");box.value=baseLink();box.hidden=false;box.focus();box.select();$("status").textContent=T[lang].linkReady;}
 function startFromLink(){const params=new URLSearchParams(location.hash.slice(1));const l=params.get("lang");if(l&&useLocale(l)){}else if(l&&l==="es-AR"&&T.es){region.value=l;setLang("es")}else if(l&&Object.hasOwn(T,l))setLang(l);if(location.hash&&location.hash!=="#yedi-dongu"&&!location.hash.startsWith("#dongu/")&&!location.hash.startsWith("#evren/"))history.replaceState(null,"",location.pathname+location.search);}
 $("shareToolLink").addEventListener("click",showLink);
+function letterCardSides(){
+ const prev=side;
+ try{
+  side="both";render();
+  return [primary,secondary].map(face=>{
+   const copy=document.createElement('canvas');copy.width=face.width;copy.height=face.height;
+   copy.getContext('2d').drawImage(face,0,0);return copy
+  })
+ }finally{side=prev;render()}
+}
 function exportCanvas(){const prev=side;side="both";render();const out=document.createElement("canvas");out.width=1080;out.height=1920;const g=out.getContext("2d");const bg=g.createLinearGradient(0,0,0,1920);bg.addColorStop(0,"#0b1426");bg.addColorStop(1,"#05070d");g.fillStyle=bg;g.fillRect(0,0,1080,1920);g.textAlign="center";g.fillStyle="#d4a84b";g.font="600 42px Georgia, serif";g.fillText("GEOSMIN 2147 · SIGILLUM ANIMAE",540,150);g.drawImage(primary,40,230,1000,625);g.drawImage(secondary,40,905,1000,625);g.fillStyle="#ece4d2";g.font="40px Georgia, serif";g.fillText(lang==="tr"?"Sen ne yapardın?":X("What would you do?"),540,1680);g.fillStyle="#d4a84b";g.font="30px Arial, sans-serif";g.fillText("neogeosmin-hub.github.io/geosmin-2147",540,1745);side=prev;render();return out}
 function filename(){return "GEOSMIN-"+side+"-"+code($("alias").value.trim(),$("score").value.trim(),$("tier").value.trim())+".png"}
 let claudeDl=null,claudeDlP=null;
@@ -1338,7 +1348,7 @@ async function illuminatedLetter(data,canvas,loadImage,jpeg){
  for(let j=0;j<3;j++){C.beginPath();C.arc(0,0,48+j*9,0,Math.PI/2);C.stroke()}
  star(25,25,20);star(88,0,11);star(0,88,11);C.restore()}
  text('G E O S M I N    /    2 1 4 7',620,127,23,red,'bold');line(152,154,584,154);star(620,154,16);line(656,154,1088,154);
- line(152,1595,1088,1595);text('C O D E X   A N I M A E',150,1642,20,red,'bold','left');text(['I','II','III','IV','V'][k-1]+'   /   V',1084,1642,24,red,'','right');star(620,1631,13);
+ line(152,1595,1088,1595);text('C O D E X   A N I M A E',150,1642,20,red,'bold','left');text(['I','II','III','IV','V','VI'][k-1]+'   /   '+(data.card?'VI':'V'),1084,1642,24,red,'','right');star(620,1631,13);
  }
  async function flush(){pages.push(await jpeg(canvas))}
  function banner(im,y,h){
@@ -1419,14 +1429,26 @@ async function illuminatedLetter(data,canvas,loadImage,jpeg){
  body(paras(6),830,1364,36);
  disk(pics[0],620,1479,76);line(180,1479,508,1479);line(732,1479,1060,1479);
  await flush();
+ if(data.card){
+  base(6);
+  text(tr?'Geosmin kimliğin':'Your Geosmin card',620,234,57);
+  for(const [i,face] of data.card.entries()){
+   const y=278+652*i;
+   C.strokeStyle=gold;C.lineWidth=3;C.strokeRect(117,y-8,1006,636);
+   C.fillStyle=dark;C.fillRect(124,y-1,992,622);
+   C.imageSmoothingQuality='high';C.drawImage(face,124,y,992,620);
+  }
+  await flush();
+ }
  return bindCodexPDF(pages,W,H)
 }
-function parchmentGift(wrap,parts,note,tr,lang){
+function parchmentGift(wrap,parts,note,tr,lang,withCard){
  const el=document.createElement('button');el.type='button';el.className='letter-pdf';
- const label=tr?'Resimli mektubumu indir · PDF':'Download illustrated letter · PDF';
+ const label=withCard?(tr?'Mektubumu ve kimliğimi indir · PDF':'Download letter and card · PDF'):tr?'Resimli mektubumu indir · PDF':'Download illustrated letter · PDF';
  el.textContent=label;wrap.append(el);
  const msg=document.createElement('p');msg.setAttribute('role','status');msg.className='letter-note';wrap.append(msg);
- msg.textContent=tr?'5 sayfa · Adın ve soyadın PDF’de yer alır. Dosya bu cihazda hazırlanır.':'5 pages · Includes your name. Created on this device.';
+ const hint=withCard?(tr?'6 sayfa · Adın, soyadın ve kartının iki yüzü yer alır. Karta eklediğin fotoğraf da PDF’ye girer.':'6 pages · Includes your name and both sides of your card, including any portrait you added.'):(tr?'5 sayfa · Adın ve soyadın yer alır. Kimliğini 6. sayfaya eklemek için gelecek yaşamını seçip “Hediyemi aç” düğmesine bas.':'5 pages · Includes your name. Choose your next life and open your gift to include your card on page 6.');
+ msg.textContent=hint;
  const order=lifeOrder().slice(),data={tr,parts,note,name:nameParts.map(v=>v.trim()).join(' '),seed:imprint.seed,images:['sigillum-animae.jpg',...order.map((g,j)=>worldImg(LIFE_WORLDS[g],j===0||j===2?960:320))],roles:order.map(g=>lifeOf(SHORT[g],answers[SHORT[g]],lang)?.[0]||'')};
  el.onclick=async()=>{
  if(el.disabled)return;
@@ -1436,10 +1458,10 @@ function parchmentGift(wrap,parts,note,tr,lang){
  const load=src=>new Promise((resolve,reject)=>{const im=new Image();const timer=setTimeout(()=>reject(Error('image')),15000);im.onload=()=>{clearTimeout(timer);resolve(im)};im.onerror=()=>{clearTimeout(timer);reject(Error('image'))};im.src=src});
  const jpg=async c=>new Uint8Array(await (await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('encode')),'image/jpeg',.91))).arrayBuffer());
  try{
- const blob=await illuminatedLetter(data,c,load,jpg);
+ const blob=await illuminatedLetter({...data,card:withCard?letterCardSides():null},c,load,jpg);
  if(!wrap.isConnected)return;
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=tr?'Geosmin-Mektubum.pdf':'Geosmin-My-Letter.pdf';
- a.textContent=tr?'PDF hazır · Yeniden indir':'PDF ready · Download again';a.style.color='#ffdc9d';msg.append(a);a.click();
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=withCard?(tr?'Geosmin-Mektubum-ve-Kimligim.pdf':'Geosmin-Letter-and-Card.pdf'):tr?'Geosmin-Mektubum.pdf':'Geosmin-My-Letter.pdf';
+ a.textContent=tr?'PDF hazır · Yeniden indir':'PDF ready · Download again';a.style.color='#ffdc9d';msg.append(hint,document.createElement('br'),a);a.click();
  setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},180000);
  }catch{msg.textContent=tr?'Görseller yüklenemedi. Bağlantını kontrol edip yeniden dene veya metin sürümünü kaydet.':'Please check your connection and try again, or save the text version.'}
  finally{c.width=c.height=1;el.disabled=false;el.textContent=label}
@@ -1467,7 +1489,7 @@ function placeLetter(parent,after){
  const save=make(details,'button',tr?'Mektubumu kaydet (.txt)':'Save my letter (.txt)');save.type='button';
  save.onclick=()=>{const a=document.createElement('a');a.download='Geosmin-2147-'+(tr?'Mektubum':'My-Letter')+'.txt';const url=URL.createObjectURL(new Blob(['\ufeffGEOSMIN 2147\n\n'+parts.flat().join('\n\n')+'\n\n'+note],{type:'text/plain;charset=utf-8'}));a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)};
  make(details,'p',tr?'Dosya, yazdığın adı ve soyadı içerir. Mektup paylaşım kartına eklenmez.':'The file includes the name you entered. The letter stays separate from the share card.').className='letter-note';
- try{parchmentGift(wrap,parts,note,tr,lang)}catch{}
+ try{parchmentGift(wrap,parts,note,tr,lang,parent===registry)}catch{}
  if(after)after.after(wrap);else parent.append(wrap);
 }
 function safeLetter(parent,after){try{placeLetter(parent,after)}catch{document.getElementById('life-letter')?.remove()}}
