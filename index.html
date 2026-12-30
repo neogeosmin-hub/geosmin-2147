@@ -190,7 +190,7 @@ html[dir=rtl] .codex-choice,html[dir=rtl] .tale-link,html[dir=rtl] .tale-text,ht
 #life-letter summary:focus-visible{outline:3px solid white;outline-offset:3px}
 #life-letter p.letter-note{font:normal .92rem/1.6 system-ui;color:#d6dceb}
 #life-letter button{width:100%;white-space:normal}
-</style></head>
+</style><style>#life-letter .letter-pdf{margin-top:15px;background:#193431;color:#ffe1a2;border:1px solid #d7b66f;min-height:52px;font:600 1rem system-ui;border-radius:12px;padding:13px;white-space:normal}#life-letter .letter-pdf:hover{background:#2c483f}</style></head>
 <body><main>
 <header><div><div class="brand">GEOSMIN / 2147</div><div class="tag" data-t="tag">NEW TESTAMENT CITY • CODEX ANIMAE</div></div><div class="lang"><label for="language" class="sr-only">Language / Dil</label><select id="language" aria-label="Language / Dil"><option value="tr">tr</option><option value="en">en</option><option value="es-MX" data-fixed="1">Español (México)</option><option value="es-AR" data-fixed="1">Español (Argentina)</option><option value="zh" data-fixed="1">简体中文</option><option value="hi" data-fixed="1">हिन्दी</option><option value="ar" data-fixed="1">العربية</option><option value="fr" data-fixed="1">Français</option><option value="bn" data-fixed="1">বাংলা</option><option value="pt" data-fixed="1">Português</option><option value="ru" data-fixed="1">Русский</option><option value="ur" data-fixed="1">اردو</option><option value="id" data-fixed="1">Bahasa Indonesia</option><option value="de" data-fixed="1">Deutsch</option><option value="ja" data-fixed="1">日本語</option><option value="ko" data-fixed="1">한국어</option><option value="it" data-fixed="1">Italiano</option><option value="vi" data-fixed="1">Tiếng Việt</option></select><select id="region" hidden aria-label="Región"><option value="es-MX">México</option><option value="es-AR">Argentina</option></select></div></header>
 <details id="novel" lang="en" style="max-width:46rem;margin:12px auto;color:#eadfc9;line-height:1.6">
@@ -1292,6 +1292,161 @@ function letterFor(lang){
  }
  return out;
 }
+function bindCodexPDF(pictures,width,height){
+ const enc=new TextEncoder(),bytes=[],offset=[0];let size=0;
+ function push(s){const b=typeof s==='string'?enc.encode(s):s;bytes.push(b);size+=b.length}
+ function obj(i,s){offset[i]=size;push(i+' 0 obj\n'+s+'\n')}
+ const end=()=>push('endobj\n');
+ push('%PDF-1.4\n%âãÏÓ\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');end();
+ obj(2,'<< /Type /Pages /Count '+pictures.length+' /Kids ['+pictures.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] >>');end();
+ pictures.forEach((b,i)=>{
+ const k=3+i*3,cmd='q\n595.28 0 0 841.89 0 0 cm\n/Art Do\nQ\n';
+ obj(k,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Art '+(k+2)+' 0 R >> >> /Contents '+(k+1)+' 0 R >>');end();
+ obj(k+1,'<< /Length '+cmd.length+' >>\nstream');push(cmd+'endstream\n');end();
+ obj(k+2,'<< /Type /XObject /Subtype /Image /Width '+width+' /Height '+height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+b.length+' >>\nstream');push(b);push('\nendstream\n');end()});
+ const x=size;push('xref\n0 '+offset.length+'\n0000000000 65535 f \n');
+ for(const v of offset.slice(1))push(String(v).padStart(10,'0')+' 00000 n \n');
+ push('trailer\n<< /Size '+offset.length+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF\n');
+ return new Blob(bytes,{type:'application/pdf'})
+}
+async function illuminatedLetter(data,canvas,loadImage,jpeg){
+ const {tr,name,parts,images,roles,seed,note}=data, f=(a,b)=>tr?a:b;
+ const W=1240,H=1754,C=canvas.getContext('2d'),tau=Math.PI*2,ink='#352013',gold='#996520',red='#81371f',dark='#112528',paper='#ffeab1';
+ let rnd=seed||123,random=()=>((rnd=(Math.imul(1664525,rnd)+1013904223)>>>0)/4294967296);
+ const pics=await Promise.all(images.map(loadImage)),pages=[];
+ function line(x,y,x2,y2,color=gold,l=2){C.beginPath();C.moveTo(x,y);C.lineTo(x2,y2);C.strokeStyle=color;C.lineWidth=l;C.stroke()}
+ function ring(x,y,r,color=gold,w=2){C.beginPath();C.arc(x,y,r,0,tau);C.lineWidth=w;C.strokeStyle=color;C.stroke()}
+ function star(x,y,r,color=gold){C.beginPath();for(let i=0;i<16;i++){let a=i*tau/16,R=i%2?r*.21:i%4?r*.58:r;C.lineTo(x+R*Math.cos(a),y+R*Math.sin(a))}C.closePath();C.fillStyle=color;C.fill()}
+ function text(v,x,y,z,color=ink,style='',align='center',max=990){C.fillStyle=color;C.textAlign=align;C.font=style+' '+z+'px Georgia, "Times New Roman", serif';C.textBaseline='alphabetic';C.fillText(v,x,y,max)}
+ function disk(im,x,y,r){C.save();C.beginPath();C.arc(x,y,r,0,tau);C.clip();const a=Math.min(im.width,im.height);C.drawImage(im,(im.width-a)/2,(im.height-a)/2,a,a,x-r,y-r,2*r,2*r);C.restore();ring(x,y,r,'#c99945',4);ring(x,y,r+7,gold,2)}
+ const bg=C.createImageData(W,H);
+ const waves=Array.from({length:26},(_,j)=>[random()*.027,random()*.025,random()*tau,4/(1+j*.12)]);
+ const sx=Array.from({length:W},(_,x)=>waves.map(([a,b,p,v])=>[Math.sin(a*x+p)*v,Math.cos(a*x+p)*v]));
+ for(let y=0;y<H;y++){
+ const sy=waves.map(([a,b])=>[Math.cos(b*y),Math.sin(b*y)]);
+ for(let x=0;x<W;x++){
+ let m=0;for(let j=0;j<sy.length;j++)m+=sx[x][j][0]*sy[j][0]+sx[x][j][1]*sy[j][1];
+ const e=Math.min(x,W-1-x,y,H-1-y),shade=76*Math.exp(-e/27)+14*Math.exp(-e/145),i=4*(y*W+x),grain=(random()-.5)*15;
+ let z=m*.45+grain-shade;
+ bg.data[i]=244+z*.83;bg.data[i+1]=224+z*1.13;bg.data[i+2]=179+z*1.27;bg.data[i+3]=255;
+ }}
+ function base(k){
+ C.putImageData(bg,0,0);
+ for(let j=0;j<1450;j++){const x=random()*W,y=random()*H;line(x,y,x+random()*10-5,y+random()*5,'rgba(96,54,21,.12)',.9)}
+ for(const [m,b] of [[45,3],[54,1],[67,1.5]]){C.strokeStyle=gold;C.lineWidth=b;C.strokeRect(m,m,W-2*m,H-2*m)}
+ for(const x of [67,W-67])for(const y of [67,H-67]){C.save();C.translate(x,y);C.scale(x===67?1:-1,y===67?1:-1);
+ for(let j=0;j<3;j++){C.beginPath();C.arc(0,0,48+j*9,0,Math.PI/2);C.stroke()}
+ star(25,25,20);star(88,0,11);star(0,88,11);C.restore()}
+ text('G E O S M I N    /    2 1 4 7',620,127,23,red,'bold');line(152,154,584,154);star(620,154,16);line(656,154,1088,154);
+ line(152,1595,1088,1595);text('C O D E X   A N I M A E',150,1642,20,red,'bold','left');text(['I','II','III','IV','V'][k-1]+'   /   V',1084,1642,24,red,'','right');star(620,1631,13);
+ }
+ async function flush(){pages.push(await jpeg(canvas))}
+ function banner(im,y,h){
+ const ratio=962/h;let w=im.width,hh=Math.min(im.height,w/ratio);w=hh*ratio;
+ C.drawImage(im,(im.width-w)/2,(im.height-hh)/2,w,hh,139,y,962,h);
+ C.strokeStyle=gold;C.lineWidth=3;C.strokeRect(132,y-7,976,h+14);
+ }
+
+ function body(blocks,top,bottom,initial){
+ const width=952;
+ function calc(z){
+ let y=0;const lines=[];
+ for(const [type,str] of blocks){
+ const head=type==='h',q=type==='q',small=type==='s',size=z*(head?1.09:q?1.09:small?.83:1),style=head?'bold':q?'italic':'',space=size*(head?1.22:1.34);
+ if(head&&y)y+=z*.36;
+ C.font=style+' '+size+'px Georgia, "Times New Roman", serif';
+ const max=q?width-68:width;
+ for(const row of str.split('\n')){
+ let cur='';
+ function put(){if(cur){y+=space;lines.push([cur,q?620:144,y,size,head?red:q?'#653621':ink,style,q?'center':'left',max]);cur=''}}
+ for(const v of row.split(/\s+/u)){
+ if(!v)continue;
+ const next=cur?cur+' '+v:v;
+ if(C.measureText(next).width<=max){cur=next;continue}
+ put();
+ for(const c of v){if(C.measureText(cur+c).width>max)put();cur+=c}
+ }
+ put()
+ }
+ y+=z*(head?.12:.47)
+ }
+ return {lines,y}
+ }
+ let z=initial,res=calc(z);
+ while(res.y>bottom-top&&z>11){z-=.5;res=calc(z)}
+ if(res.y>bottom-top)throw Error('layout');
+ const extra=Math.min(26,(bottom-top-res.y)/Math.max(1,blocks.length-1));
+ let gap=0,prev=0;
+ for(const [s,x,y,size,color,style,align,max] of res.lines){
+ if(prev&&y-prev>size*1.42)gap+=extra;
+ text(s,x,top+y+Math.min(gap,bottom-top-res.y),size,color,style,align,max);
+ prev=y;
+ }
+ }
+ const chapter=(i)=>parts[i][0].replace(/^\d+ *· */,'');
+ const paras=(i)=>parts[i].slice(1).map(s=>[s.startsWith('“')?'q':'p',s]);
+ base(1);
+ text('S I G I L L U M    A N I M A E',620,244,26,red);
+ for(let i=0;i<3;i++)ring(620,653,317+13*i,gold,1.6);
+ for(let j=0;j<120;j++){let a=j*tau/120,rx=Math.cos(a),ry=Math.sin(a);line(620+rx*330,653+ry*330,620+rx*(j%5?338:350),653+ry*(j%5?338:350),gold,2)}
+ for(let j=0;j<8;j++)star(620+Math.cos(j*tau/8)*360,653+Math.sin(j*tau/8)*360,19);
+ disk(pics[0],620,653,301);
+ text(f('Replika’dan bir mektup','A letter from Replica'),620,1120,78,ink);
+ text(name,620,1238,64,red,'italic','center',930);
+ line(315,1306,590,1306);star(620,1306,15);line(650,1306,925,1306);
+ text(f('Yedi yaşamdan sana kalanlar','What remains of seven lives'),620,1404,42,ink,'italic');
+ text(f('K İ Ş İ S E L    N Ü S H A','P E R S O N A L    E D I T I O N'),620,1529,22,red,'bold');
+ await flush();
+ base(2);text(chapter(0),620,258,67);banner(pics[1],320,338);
+ body([...paras(0),['s',note]],706,1555,39);
+ await flush();
+ base(3);text(f('Üç takvim, bir gün','One day, three calendars'),620,247,57);
+ banner(pics[3],295,198);
+ body([1,2,3].flatMap(i=>[['h',chapter(i)],...paras(i).map((b,j)=>i===1&&j===1?['s',b[1]]:b)]),520,1550,32);
+ await flush();
+ base(4);text(f('Adının ve gününün izi','Your name and your day'),620,244,57);
+ for(let j=0;j<7;j++)star(380+j*80,293,j===3?17:7);
+ const nums=[4,5].flatMap(i=>parts[i].slice(1).flatMap(v=>{
+ const a=v.split('\n');return a.length>1?[['h',a[0]],['p',a.slice(1).join(' ')]]:[['p',v]]}));
+ body([...nums,['h',chapter(7)],['s',parts[7][1]]],307,1553,30.5);
+ await flush();
+ base(5);text(chapter(6),620,249,61);
+ for(let i=0;i<7;i++){
+ const j=i<4?i:i-4,x=(i<4?253:375)+j*244,y=i<4?397:647;
+ disk(pics[1+i],x,y,90);
+ text(roles[i],x,y+135,22,red,'italic','center',227)
+ }
+ body(paras(6),830,1364,36);
+ disk(pics[0],620,1479,76);line(180,1479,508,1479);line(732,1479,1060,1479);
+ await flush();
+ return bindCodexPDF(pages,W,H)
+}
+function parchmentGift(wrap,parts,note,tr,lang){
+ const el=document.createElement('button');el.type='button';el.className='letter-pdf';
+ const label=tr?'Resimli mektubumu indir · PDF':'Download illustrated letter · PDF';
+ el.textContent=label;wrap.append(el);
+ const msg=document.createElement('p');msg.setAttribute('role','status');msg.className='letter-note';wrap.append(msg);
+ msg.textContent=tr?'5 sayfa · Adın ve soyadın PDF’de yer alır. Dosya bu cihazda hazırlanır.':'5 pages · Includes your name. Created on this device.';
+ const order=lifeOrder().slice(),data={tr,parts,note,name:nameParts.map(v=>v.trim()).join(' '),seed:imprint.seed,images:['sigillum-animae.jpg',...order.map((g,j)=>worldImg(LIFE_WORLDS[g],j===0||j===2?960:320))],roles:order.map(g=>lifeOf(SHORT[g],answers[SHORT[g]],lang)?.[0]||'')};
+ el.onclick=async()=>{
+ if(el.disabled)return;
+ el.disabled=true;el.textContent=tr?'Parşömenin hazırlanıyor…':'Preparing your parchment…';
+ msg.replaceChildren();
+ const c=document.createElement('canvas');c.width=1240;c.height=1754;
+ const load=src=>new Promise((resolve,reject)=>{const im=new Image();const timer=setTimeout(()=>reject(Error('image')),15000);im.onload=()=>{clearTimeout(timer);resolve(im)};im.onerror=()=>{clearTimeout(timer);reject(Error('image'))};im.src=src});
+ const jpg=async c=>new Uint8Array(await (await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('encode')),'image/jpeg',.91))).arrayBuffer());
+ try{
+ const blob=await illuminatedLetter(data,c,load,jpg);
+ if(!wrap.isConnected)return;
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=tr?'Geosmin-Mektubum.pdf':'Geosmin-My-Letter.pdf';
+ a.textContent=tr?'PDF hazır · Yeniden indir':'PDF ready · Download again';a.style.color='#ffdc9d';msg.append(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},180000);
+ }catch{msg.textContent=tr?'Görseller yüklenemedi. Bağlantını kontrol edip yeniden dene veya metin sürümünü kaydet.':'Please check your connection and try again, or save the text version.'}
+ finally{c.width=c.height=1;el.disabled=false;el.textContent=label}
+ };
+}
+
+
 function placeLetter(parent,after){
  document.getElementById('life-letter')?.remove();
  if(!birthGiven||!sym||!sym.digitSum||!imprint)return;
@@ -1312,6 +1467,7 @@ function placeLetter(parent,after){
  const save=make(details,'button',tr?'Mektubumu kaydet (.txt)':'Save my letter (.txt)');save.type='button';
  save.onclick=()=>{const a=document.createElement('a');a.download='Geosmin-2147-'+(tr?'Mektubum':'My-Letter')+'.txt';const url=URL.createObjectURL(new Blob(['\ufeffGEOSMIN 2147\n\n'+parts.flat().join('\n\n')+'\n\n'+note],{type:'text/plain;charset=utf-8'}));a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)};
  make(details,'p',tr?'Dosya, yazdığın adı ve soyadı içerir. Mektup paylaşım kartına eklenmez.':'The file includes the name you entered. The letter stays separate from the share card.').className='letter-note';
+ try{parchmentGift(wrap,parts,note,tr,lang)}catch{}
  if(after)after.after(wrap);else parent.append(wrap);
 }
 function safeLetter(parent,after){try{placeLetter(parent,after)}catch{document.getElementById('life-letter')?.remove()}}
